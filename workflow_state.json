@@ -1,0 +1,54 @@
+{
+  "agents": [
+    {
+      "node_id": "inbox_scanner",
+      "agent_id": "69935801955d920860b24cc8",
+      "agent_name": "Inbox Scanner Agent",
+      "provider": "anthropic",
+      "model": "claude-sonnet-4-5",
+      "temperature": 0.3,
+      "top_p": 1,
+      "tools": ["gmail", "slack"],
+      "tool_actions": {
+        "gmail": ["GMAIL_FETCH_EMAILS", "GMAIL_LIST_THREADS", "GMAIL_FETCH_MESSAGE_BY_THREAD_ID"],
+        "slack": ["SLACK_FETCH_CONVERSATION_HISTORY", "SLACK_LIST_ALL_CHANNELS", "SLACK_FIND_CHANNELS", "SLACK_FIND_USERS"]
+      }
+    },
+    {
+      "node_id": "status_monitor",
+      "agent_id": "69935802955d920860b24cca",
+      "agent_name": "Status Monitor Agent",
+      "provider": "openai",
+      "model": "gpt-4.1",
+      "temperature": 0.2,
+      "top_p": 1,
+      "tools": ["gmail", "slack"],
+      "tool_actions": {
+        "gmail": ["GMAIL_FETCH_EMAILS", "GMAIL_LIST_THREADS", "GMAIL_FETCH_MESSAGE_BY_THREAD_ID"],
+        "slack": ["SLACK_FETCH_CONVERSATION_HISTORY", "SLACK_LIST_ALL_CHANNELS", "SLACK_FIND_CHANNELS", "SLACK_FIND_USERS"]
+      }
+    }
+  ],
+  "schedules": [
+    {
+      "schedule_id": "6993580a399dfadeac37799c",
+      "agent_id": "69935801955d920860b24cc8",
+      "agent_name": "Inbox Scanner Agent",
+      "cron_expression": "0 */2 * * *",
+      "description": "Every 2 hours",
+      "timezone": "UTC",
+      "is_active": true,
+      "next_run_time": "2026-02-16T18:00:00Z"
+    },
+    {
+      "schedule_id": "6993580a399dfadeac37799d",
+      "agent_id": "69935802955d920860b24cca",
+      "agent_name": "Status Monitor Agent",
+      "cron_expression": "*/30 * * * *",
+      "description": "Every 30 minutes",
+      "timezone": "UTC",
+      "is_active": true,
+      "next_run_time": "2026-02-16T18:00:00Z"
+    }
+  ]
+}

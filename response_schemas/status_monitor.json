@@ -1,0 +1,42 @@
+{
+  "agent_name": "Status Monitor Agent",
+  "agent_id": "69935802955d920860b24cca",
+  "description": "Monitors Gmail threads and Slack conversations to detect when the user has responded or taken action, then automatically updates the corresponding to-do item status (Pending -> Responded -> Done).",
+  "agent_type": "json",
+  "accessor": "result",
+  "auto_generated": true,
+  "response_schema": {
+    "updated_items": [
+      {
+        "item_id": "string",
+        "previous_status": "string",
+        "new_status": "string",
+        "confidence": "number",
+        "evidence": "string",
+        "last_activity": "string"
+      }
+    ],
+    "monitor_summary": {
+      "total_checked": "number",
+      "status_changes": "number",
+      "check_timestamp": "string"
+    }
+  },
+  "example_response": {
+    "updated_items": [
+      {
+        "item_id": "sample string",
+        "previous_status": "sample string",
+        "new_status": "sample string",
+        "confidence": 0,
+        "evidence": "sample string",
+        "last_activity": "sample string"
+      }
+    ],
+    "monitor_summary": {
+      "total_checked": 0,
+      "status_changes": 0,
+      "check_timestamp": "sample string"
+    }
+  }
+}

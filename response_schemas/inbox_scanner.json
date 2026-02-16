@@ -1,0 +1,62 @@
+{
+  "agent_name": "Inbox Scanner Agent",
+  "agent_id": "69935801955d920860b24cc8",
+  "description": "Scans Gmail inbox and Slack channels, extracts actionable items (to-do, follow-up, respond), assigns priority level, action type, deadline, and related items. Flags ambiguous items for manual review.",
+  "agent_type": "json",
+  "accessor": "result",
+  "auto_generated": true,
+  "response_schema": {
+    "items": [
+      {
+        "id": "string",
+        "title": "string",
+        "description": "string",
+        "source": "string",
+        "sender": "string",
+        "action_type": "string",
+        "priority": "string",
+        "deadline": "string",
+        "status": "string",
+        "is_ambiguous": "boolean",
+        "ambiguous_reason": "string",
+        "related_context": "string",
+        "thread_id": "string",
+        "channel_id": "string",
+        "timestamp": "string"
+      }
+    ],
+    "scan_summary": {
+      "total_scanned": "number",
+      "items_found": "number",
+      "ambiguous_count": "number",
+      "scan_timestamp": "string"
+    }
+  },
+  "example_response": {
+    "items": [
+      {
+        "id": "sample string",
+        "title": "sample string",
+        "description": "sample string",
+        "source": "sample string",
+        "sender": "sample string",
+        "action_type": "sample string",
+        "priority": "sample string",
+        "deadline": "sample string",
+        "status": "sample string",
+        "is_ambiguous": false,
+        "ambiguous_reason": "sample string",
+        "related_context": "sample string",
+        "thread_id": "sample string",
+        "channel_id": "sample string",
+        "timestamp": "sample string"
+      }
+    ],
+    "scan_summary": {
+      "total_scanned": 0,
+      "items_found": 0,
+      "ambiguous_count": 0,
+      "scan_timestamp": "sample string"
+    }
+  }
+}
