@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react'
 import { callAIAgent } from '@/lib/aiAgent'
 import parseLLMJson from '@/lib/jsonParser'
 import { getScheduleLogs, cronToHuman, useScheduler, type Schedule, type ExecutionLog } from '@/lib/scheduler'
-import { FiMail, FiHash, FiClock, FiCheck, FiAlertTriangle, FiRefreshCw, FiSettings, FiFilter, FiChevronDown, FiChevronUp, FiX, FiFlag, FiCalendar, FiArrowRight, FiPlay, FiPause, FiList, FiInbox, FiMessageSquare, FiStar, FiCheckCircle, FiCircle } from 'react-icons/fi'
+import { FiMail, FiHash, FiClock, FiCheck, FiAlertTriangle, FiRefreshCw, FiSettings, FiFilter, FiChevronDown, FiChevronUp, FiX, FiFlag, FiCalendar, FiArrowRight, FiPlay, FiPause, FiList, FiInbox, FiMessageSquare, FiStar, FiCheckCircle, FiCircle, FiAtSign, FiUsers } from 'react-icons/fi'
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -59,6 +59,7 @@ interface TodoItem {
   thread_id: string
   channel_id: string
   timestamp: string
+  mention_type: 'direct' | 'group' | 'general' | string
 }
 
 interface ScanSummary {
@@ -87,6 +88,7 @@ interface Filters {
   source: 'all' | 'gmail' | 'slack'
   priority: 'all' | 'high' | 'medium' | 'low'
   status: 'all' | 'pending' | 'responded' | 'done'
+  mention: 'all' | 'direct' | 'group'
 }
 
 interface AppSettings {
@@ -118,6 +120,7 @@ const SAMPLE_ITEMS: TodoItem[] = [
     thread_id: 'thread_abc123',
     channel_id: '',
     timestamp: '2025-12-16T09:30:00Z',
+    mention_type: 'direct',
   },
   {
     id: 'td-002',
@@ -135,6 +138,7 @@ const SAMPLE_ITEMS: TodoItem[] = [
     thread_id: '',
     channel_id: 'C0DESIGN01',
     timestamp: '2025-12-15T14:22:00Z',
+    mention_type: 'group',
   },
   {
     id: 'td-003',
@@ -152,6 +156,7 @@ const SAMPLE_ITEMS: TodoItem[] = [
     thread_id: 'thread_def456',
     channel_id: '',
     timestamp: '2025-12-16T08:15:00Z',
+    mention_type: 'direct',
   },
   {
     id: 'td-004',
@@ -169,6 +174,7 @@ const SAMPLE_ITEMS: TodoItem[] = [
     thread_id: '',
     channel_id: 'C0ENG01',
     timestamp: '2025-12-14T11:00:00Z',
+    mention_type: 'general',
   },
   {
     id: 'td-005',
@@ -186,6 +192,7 @@ const SAMPLE_ITEMS: TodoItem[] = [
     thread_id: 'thread_ghi789',
     channel_id: '',
     timestamp: '2025-12-13T16:45:00Z',
+    mention_type: 'direct',
   },
 ]
 
@@ -206,6 +213,7 @@ const SAMPLE_AMBIGUOUS_ITEMS: TodoItem[] = [
     thread_id: '',
     channel_id: 'C0MKT01',
     timestamp: '2025-12-16T10:00:00Z',
+    mention_type: 'group',
   },
   {
     id: 'td-007',
@@ -223,6 +231,7 @@ const SAMPLE_AMBIGUOUS_ITEMS: TodoItem[] = [
     thread_id: 'thread_jkl012',
     channel_id: '',
     timestamp: '2025-12-16T07:30:00Z',
+    mention_type: 'general',
   },
 ]
 
@@ -333,6 +342,44 @@ function SourceIcon({ source }: { source: string }) {
   return <FiInbox className="w-4 h-4" style={{ color: hsl(THEME_VARS['--muted-foreground']) }} />
 }
 
+function MentionBadge({ mentionType }: { mentionType: string }) {
+  const mt = (mentionType ?? 'general').toLowerCase()
+  if (mt === 'direct') {
+    return (
+      <span
+        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs"
+        style={{ backgroundColor: 'hsl(27 61% 26% / 0.12)', color: hsl(THEME_VARS['--primary']) }}
+        title="Directly tagged me"
+      >
+        <FiAtSign className="w-3 h-3" />
+        Direct
+      </span>
+    )
+  }
+  if (mt === 'group') {
+    return (
+      <span
+        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs"
+        style={{ backgroundColor: 'hsl(43 75% 38% / 0.12)', color: hsl(THEME_VARS['--accent']) }}
+        title="Tagged as a group"
+      >
+        <FiUsers className="w-3 h-3" />
+        Group
+      </span>
+    )
+  }
+  return (
+    <span
+      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs"
+      style={{ backgroundColor: hsl(THEME_VARS['--secondary']), color: hsl(THEME_VARS['--muted-foreground']) }}
+      title="General mention"
+    >
+      <FiInbox className="w-3 h-3" />
+      General
+    </span>
+  )
+}
+
 function AgentBadge({ name, id, isActive }: { name: string; id: string; isActive: boolean }) {
   return (
     <div className="flex items-center gap-2 px-3 py-2 rounded-lg" style={{ backgroundColor: hsl(THEME_VARS['--secondary']) }}>
@@ -412,6 +459,7 @@ function TaskCard({
             {formatDate(item.deadline)}
           </span>
         )}
+        <MentionBadge mentionType={item.mention_type} />
         <div onClick={(e) => e.stopPropagation()}>
           <StatusBadge status={item.status} onClick={onStatusChange} />
         </div>
@@ -491,6 +539,16 @@ function FilterBar({ filters, onFilterChange }: { filters: Filters; onFilterChan
         <option value="responded">Responded</option>
         <option value="done">Done</option>
       </select>
+      <select
+        className="text-sm border px-3 py-1.5 outline-none"
+        style={selectStyle}
+        value={filters.mention}
+        onChange={(e) => onFilterChange({ ...filters, mention: e.target.value as Filters['mention'] })}
+      >
+        <option value="all">All Mentions</option>
+        <option value="direct">Tagged Me Directly</option>
+        <option value="group">General / Group</option>
+      </select>
     </div>
   )
 }
@@ -515,7 +573,7 @@ export default function Page() {
   const [isScanning, setIsScanning] = useState(false)
   const [isRefreshing, setIsRefreshing] = useState(false)
   const [lastSyncTime, setLastSyncTime] = useState<string | null>(null)
-  const [filters, setFilters] = useState<Filters>({ source: 'all', priority: 'all', status: 'all' })
+  const [filters, setFilters] = useState<Filters>({ source: 'all', priority: 'all', status: 'all', mention: 'all' })
   const [expandedItemId, setExpandedItemId] = useState<string | null>(null)
   const [selectedReviewItems, setSelectedReviewItems] = useState<string[]>([])
   const [activeAgentId, setActiveAgentId] = useState<string | null>(null)
@@ -547,6 +605,11 @@ export default function Page() {
       if (filters.source !== 'all' && (item.source ?? '').toLowerCase() !== filters.source) return false
       if (filters.priority !== 'all' && (item.priority ?? '').toLowerCase() !== filters.priority) return false
       if (filters.status !== 'all' && (item.status ?? '').toLowerCase() !== filters.status) return false
+      if (filters.mention !== 'all') {
+        const mt = (item.mention_type ?? 'general').toLowerCase()
+        if (filters.mention === 'direct' && mt !== 'direct') return false
+        if (filters.mention === 'group' && mt !== 'group' && mt !== 'general') return false
+      }
       return true
     })
   }, [displayItems, filters])
@@ -590,7 +653,7 @@ export default function Page() {
         settings.gmailFilters || settings.slackChannels
           ? ` Focus on: ${settings.gmailFilters ? 'Gmail filters: ' + settings.gmailFilters : ''} ${settings.slackChannels ? 'Slack channels: ' + settings.slackChannels : ''}`
           : ''
-      const message = `Scan my Gmail inbox and Slack channels for new actionable items. Extract all to-do items, follow-ups, and items requiring response. For each item provide structured JSON with: id, title, description, source (gmail or slack), sender, action_type (work_on, follow_up, or respond_to), priority (high, medium, or low), deadline, status (pending), is_ambiguous (boolean), ambiguous_reason, related_context, thread_id, channel_id, timestamp. Return a JSON object with "items" array and "scan_summary" object containing total_scanned, items_found, ambiguous_count, scan_timestamp.${settingsContext}`
+      const message = `Scan my Gmail inbox and Slack channels for new actionable items. Extract all to-do items, follow-ups, and items requiring response. For each item provide structured JSON with: id, title, description, source (gmail or slack), sender, action_type (work_on, follow_up, or respond_to), priority (high, medium, or low), deadline, status (pending), is_ambiguous (boolean), ambiguous_reason, related_context, thread_id, channel_id, timestamp, mention_type. For mention_type, classify as: "direct" if the message specifically mentions or tags me by name/@handle, "group" if it tags a group/team/channel broadly, or "general" if it is a general announcement or FYI with no specific tagging. Return a JSON object with "items" array and "scan_summary" object containing total_scanned, items_found, ambiguous_count, scan_timestamp.${settingsContext}`
 
       const result = await callAIAgent(message, INBOX_SCANNER_ID)
       if (result.success && result.response) {

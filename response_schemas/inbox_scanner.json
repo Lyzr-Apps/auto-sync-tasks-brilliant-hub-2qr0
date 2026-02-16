@@ -22,7 +22,8 @@
         "related_context": "string",
         "thread_id": "string",
         "channel_id": "string",
-        "timestamp": "string"
+        "timestamp": "string",
+        "mention_type": "string"
       }
     ],
     "scan_summary": {
@@ -49,7 +50,8 @@
         "related_context": "sample string",
         "thread_id": "sample string",
         "channel_id": "sample string",
-        "timestamp": "sample string"
+        "timestamp": "sample string",
+        "mention_type": "direct"
       }
     ],
     "scan_summary": {
